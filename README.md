@@ -20,7 +20,7 @@ The installer bundles the upstream ISO, Windows QEMU runtime, and a prepartition
 - Target: Android 17 / LineageOS 24.0, x86_64 PC target.
 - No user-supplied, demo, or third-party APK payload is installed, copied into the package, or silently sideloaded.
 - Android's own essential system applications remain part of the operating system; this policy does not mean removing Android's built-in system packages.
-- The upstream default microG/F-Droid package set must be excluded from the clean build unless explicitly approved. The build pipeline will remove its manifest project before syncing sources.
+- The selected prebuilt ISO is redistributed unchanged. Upstream-provided Android apps remain part of that image; this project does not add, install, or sideload any separate APK payload.
 - The virtual disk is persistent and is created/prepared by the build pipeline, not by the end user.
 - No private Secure Boot signing key may be committed or placed in public Actions artifacts.
 
