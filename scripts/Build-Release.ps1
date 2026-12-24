@@ -112,15 +112,22 @@ Set-Content -LiteralPath (Join-Path $Stage "build-manifest.json") -Value $Manife
 # Headless Windows-runner boot attempt. It proves QEMU accepts and runs the ISO; it does not certify the GUI.
 $BootLog = Join-Path $Output "android17-qemu-boot-attempt.log"
 $BootIso = Join-Path $ImagesDir "android17.iso"
-$Boot = Start-Process -FilePath $QemuExe -ArgumentList @(
+$BootStdout = Join-Path $Output "android17-qemu-stdout.log"
+$BootStderr = Join-Path $Output "android17-qemu-stderr.log"
+$BootArgs = @(
   "-L",(Join-Path $QemuDir "share\qemu"),"-machine","q35,vmport=off","-accel","tcg","-m","4096","-smp","2","-cpu","max",
   "-vga","std","-display","none","-serial","file:$BootLog","-monitor","none",
-  "-drive","file=$BootIso,media=cdrom,readonly=on","-drive","file=$DiskTemplate,if=none,id=d0","-device","ide-hd,drive=d0,bus=ide.1","-boot","order=c,d","-no-reboot"
-) -PassThru -WindowStyle Hidden
+  "-drive","file=$BootIso,media=cdrom,readonly=on","-drive","file=$DiskTemplate,if=none,id=d0","-device","virtio-blk-pci,drive=d0","-boot","order=d","-no-reboot"
+)
+$Boot = Start-Process -FilePath $QemuExe -ArgumentList $BootArgs -PassThru -WindowStyle Hidden -RedirectStandardOutput $BootStdout -RedirectStandardError $BootStderr
 Start-Sleep -Seconds 90
-if ($Boot.HasExited) { throw "QEMU exited during the 90-second Android ISO boot attempt (exit code $($Boot.ExitCode))." }
+if ($Boot.HasExited) {
+  $ErrorText = if (Test-Path $BootStderr) { Get-Content -LiteralPath $BootStderr -Raw } else { "(no stderr captured)" }
+  throw "QEMU exited during the 90-second Android ISO boot attempt (exit code $($Boot.ExitCode)). stderr: $ErrorText"
+}
 Stop-Process -Id $Boot.Id -Force
 Write-Host "Android ISO boot attempt: QEMU remained running for 90 seconds; guest desktop not visually certified."
+
 
 $ProgramFilesX86 = [Environment]::GetFolderPath("ProgramFilesX86")
 $Iscc = Join-Path $ProgramFilesX86 "Inno Setup 6\ISCC.exe"
