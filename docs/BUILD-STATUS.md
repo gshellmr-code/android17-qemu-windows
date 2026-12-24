@@ -11,8 +11,9 @@ Source: [teamturnersolutions/CapivaOS-android_device_pc_x86_64](https://github.c
 - The README's status table says the installer is present but Android had not yet been booted after installation. This project therefore treats installed-disk boot as unverified.
 - `iso/run_vm.sh` is a Bash script for Linux/QEMU/KVM and uses KVM-specific acceleration. It is not a Windows launcher and does not bundle QEMU.
 - `iso/build_iso.py` expects an already-built Android system image and kernel, Secure Boot signing material, shim, and Linux host utilities such as GRUB tools, xorriso, mtools, dosfstools, and cpio. It assembles an ISO; it is not a self-contained Android source build.
-- The upstream README says its default edition includes microG. That is an upstream OS composition choice and must be reviewed/documented; it is not an APK payload that this Windows packaging project should add.
-- The upstream README describes an optional vendor-provided Remote Desktop APK that is not pushed to the public repository. Any build configuration used here must explicitly exclude that optional payload if the clean build contract requires it.
+- The upstream README says microG is included by default. Source inspection confirms the manifest includes `vendor/partner_gms`, and `lineage_pc_x86_64.mk` inherits `vendor/partner_gms/products/gms.mk` whenever that directory exists and `WITH_GMS != true`. To produce the requested clean image, the build pipeline must remove the `vendor/partner_gms` project and its microG remote from the local manifest before `repo sync`.
+- The upstream README describes an optional vendor-provided Remote Desktop APK in a local-only `vendor/capivapp` folder. That folder is not part of the public local manifest; the build pipeline must verify it is absent and must not populate it.
+- Android requires its own system applications. The clean-image rule means no extra/demo/user APK payloads, not an impossible APK-free Android operating system.
 
 ## Not yet verified in this project
 
