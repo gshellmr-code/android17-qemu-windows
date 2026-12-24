@@ -18,7 +18,7 @@ $CommonArgs = @(
   "-device","usb-mouse","-device","usb-kbd","-netdev","user,id=n",
   "-device","virtio-net-pci,netdev=n",
   "-drive","file=$IsoPath,media=cdrom,readonly=on","-boot","order=c,d,menu=on",
-  "-drive","file=$DiskPath,if=none,id=d0","-device","ide-hd,drive=d0,bus=ide.1",
+  "-drive","file=$DiskPath,if=none,id=d0","-device","virtio-blk-pci,drive=d0",
   "-name","Android 17 for Windows"
 )
 Write-Host "Starting Android 17 in QEMU..." -ForegroundColor Cyan
