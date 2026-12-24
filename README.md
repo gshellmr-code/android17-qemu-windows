@@ -13,7 +13,7 @@ The intended user flow is:
 3. Open the application.
 4. Android 17 starts in a QEMU window with persistent storage.
 
-The installer must not ask users to create a VM, find an ISO, configure QEMU, or perform a manual first boot.
+The installer bundles the upstream ISO, Windows QEMU runtime, and a prepartitioned 64-GiB guest disk. The launcher configures QEMU automatically. On first launch, the upstream live environment opens; use its included PcInstaller once to install Android onto the attached disk. The launcher then tries the installed disk before the live ISO on later launches.
 
 ## Image policy
 
@@ -33,7 +33,7 @@ The installer must not ask users to create a VM, find an ISO, configure QEMU, or
 | Reproducible Android image artifact | Not implemented |
 | Windows QEMU runtime bundle | Not implemented |
 | WHPX / TCG Windows boot path | Not validated |
-| Windows installer (Setup.exe) | Not implemented |
+| Prebuilt Windows installer pipeline | Implemented in GitHub Actions; first run pending |
 | End-to-end clean boot test | Not passed |
 
 ## Upstream
@@ -44,7 +44,7 @@ The upstream README identifies the target as LineageOS 24.0 / Android 17 for x86
 
 ## Development
 
-The initial CI checks repository metadata and policy files only. It does **not** build Android or claim to test a VM boot.
+The metadata validator remains separate. The prebuilt packaging workflow downloads and checksum-verifies the upstream ISO and Windows QEMU binary, prepares a guest disk from the upstream disk-layout script, runs a Windows QEMU TCG smoke/ISO boot attempt, and compiles Setup.exe. A headless runner cannot visually certify the Android desktop; WHPX must still be verified on a real Windows host.
 
 See:
 - [Architecture and implementation phases](docs/ARCHITECTURE.md)
