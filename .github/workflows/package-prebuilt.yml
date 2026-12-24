@@ -1,0 +1,100 @@
+name: Build prebuilt Android 17 Windows installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/package-prebuilt.yml"
+      - "scripts/**"
+      - "launcher/**"
+      - "installer/**"
+      - "README.md"
+      - "docs/**"
+      - "config/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android17-prebuilt-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-guest-disk:
+    name: Prepare upstream-compatible GPT and ext4 guest disk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out product repository
+        uses: actions/checkout@v4
+
+      - name: Install disk image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-utils gdisk dosfstools e2fsprogs
+
+      - name: Create disk using upstream layout script
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p prepared-disk
+          curl --fail --location --retry 4 \
+            "https://raw.githubusercontent.com/teamturnersolutions/CapivaOS-android_device_pc_x86_64/aff48c7c67903c94ac1825a40315770196fd0561/iso/make_test_disk.sh" \
+            -o /tmp/make_test_disk.sh
+          chmod +x /tmp/make_test_disk.sh
+          /tmp/make_test_disk.sh "$GITHUB_WORKSPACE/prepared-disk/android17-data.qcow2" 64
+          qemu-img info prepared-disk/android17-data.qcow2
+          test -s prepared-disk/android17-data.qcow2
+
+      - name: Upload prepared guest disk
+        uses: actions/upload-artifact@v4
+        with:
+          name: android17-prepared-guest-disk
+          path: prepared-disk/android17-data.qcow2
+          if-no-files-found: error
+          retention-days: 1
+
+  package-windows:
+    name: Download prebuilt binaries, test QEMU, and build Setup.exe
+    needs: prepare-guest-disk
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - name: Check out product repository
+        uses: actions/checkout@v4
+
+      - name: Download prepared guest disk
+        uses: actions/download-artifact@v4
+        with:
+          name: android17-prepared-guest-disk
+          path: prepared-disk
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Download and validate upstream ISO and QEMU, test, and package
+        shell: pwsh
+        run: ./scripts/Build-Release.ps1
+
+      - name: Upload installer and diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android17-qemu-windows-build-${{ github.run_number }}
+          path: |
+            output/Android17-QEMU-Setup.exe
+            output/android17-qemu-boot-attempt.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: success()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v0.1.0-build.${{ github.run_number }}.${{ github.run_attempt }}"
+          $asset = "output/Android17-QEMU-Setup.exe"
+          gh release create $tag $asset --repo $env:GITHUB_REPOSITORY --title "Android 17 QEMU for Windows $tag" --notes "Prebuilt Android 17 x86_64 ISO + QEMU 11.2.0 Windows runtime. Built by GitHub Actions after checksum validation and Windows QEMU tests. See THIRD-PARTY-NOTICES.txt inside the installer for component provenance and licensing."
