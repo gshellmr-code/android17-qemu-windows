@@ -11,23 +11,18 @@ $PreparedDisk = Join-Path $Root "prepared-disk\android17-data.qcow2"
 if (-not (Test-Path $PreparedDisk)) { throw "Prepared GPT/EFI/ext4 guest disk artifact is missing: $PreparedDisk" }
 
 $IsoName = "lineage-pc-combined-20261223-0927.iso"
-$IsoUrl = "https://sourceforge.net/projects/capivaos/files/android-17/$IsoName/download"
-$IsoChecksumUrl = "https://sourceforge.net/projects/capivaos/files/android-17/$IsoName.sha256/download"
+$IsoUrl = "https://download.capivapp.com.br/ISO/lineageos-pc-latest.iso"
+$IsoSha256 = "d71adf7cd67b90939984bf305477c568cea490c138b4c493253e4c611f3df9fd"
 $QemuName = "qemu-w64-setup-20261218.exe"
 $QemuUrl = "https://qemu.weilnetz.de/w64/2026/$QemuName"
 $QemuSha512 = "ce9e978ccf715a9cb987c7097ce7e99eb60567af771672eb215895943e89e3e0fa86dafa21394cd4dcfcb9b3f796515c43daa3dd1bef8983917bcc0466a6d2c8"
 $IsoFile = Join-Path $Downloads "android17.iso"
-$IsoHashFile = Join-Path $Downloads "android17.iso.sha256"
 $QemuInstaller = Join-Path $Downloads $QemuName
 
 Write-Host "Downloading pinned Android 17 x86_64 ISO..."
 Invoke-WebRequest -Uri $IsoUrl -OutFile $IsoFile -MaximumRedirection 10
-Invoke-WebRequest -Uri $IsoChecksumUrl -OutFile $IsoHashFile -MaximumRedirection 10
-$HashText = Get-Content -LiteralPath $IsoHashFile -Raw
-$IsoExpected = [regex]::Match($HashText, "(?i)\b[0-9a-f]{64}\b").Value.ToLowerInvariant()
-if (-not $IsoExpected) { throw "Could not read SHA-256 from upstream ISO checksum file." }
 $IsoActual = (Get-FileHash -LiteralPath $IsoFile -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($IsoActual -ne $IsoExpected) { throw "Android ISO SHA-256 mismatch. Expected $IsoExpected, got $IsoActual" }
+if ($IsoActual -ne $IsoSha256) { throw "Android ISO SHA-256 mismatch. Expected $IsoSha256, got $IsoActual" }
 Write-Host "Android ISO checksum verified: $IsoActual"
 
 Write-Host "Downloading prebuilt Windows x64 QEMU 11.2.0..."
