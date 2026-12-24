@@ -124,8 +124,8 @@ if ($Boot.HasExited) { throw "QEMU exited during the 90-second Android ISO boot 
 Stop-Process -Id $Boot.Id -Force
 Write-Host "Android ISO boot attempt: QEMU remained running for 90 seconds; guest desktop not visually certified."
 
-$Iscc = "\${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path $Iscc)) { $Iscc = "\${env:ProgramFiles}\Inno Setup 6\ISCC.exe" }
+$ProgramFilesX86 = [Environment]::GetFolderPath("ProgramFilesX86")
+$Iscc = Join-Path $ProgramFilesX86 "Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $Iscc)) { throw "Inno Setup compiler (ISCC.exe) is not installed." }
 Write-Host "Packaging Setup.exe..."
 & $Iscc (Join-Path $Root "installer\Android17.iss")
