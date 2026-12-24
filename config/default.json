@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "guest": {
+    "architecture": "x86_64",
+    "memory_mib": 4096,
+    "vcpus": 2,
+    "display": "standard-2d",
+    "network": "user"
+  },
+  "acceleration": {
+    "preferred": "whpx",
+    "fallback": "tcg"
+  },
+  "storage": {
+    "format": "qcow2",
+    "persistent": true
+  },
+  "image_policy": {
+    "extra_apk_payloads": "none",
+    "automatic_sideloading": false
+  }
+}
