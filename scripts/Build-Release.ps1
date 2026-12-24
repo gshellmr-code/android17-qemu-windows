@@ -57,7 +57,7 @@ Write-Host "QEMU version check:"
 if ($LASTEXITCODE -ne 0) { throw "QEMU version check failed." }
 
 $Smoke = Start-Process -FilePath $QemuExe -ArgumentList @(
-  "-machine","q35","-accel","tcg","-m","512","-S","-display","none",
+  "-L",(Join-Path $QemuDir "share\qemu"),"-machine","q35","-accel","tcg","-m","512","-S","-display","none",
   "-nodefaults","-monitor","none","-serial","none"
 ) -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 5
@@ -118,7 +118,7 @@ Set-Content -LiteralPath (Join-Path $Stage "build-manifest.json") -Value $Manife
 $BootLog = Join-Path $Output "android17-qemu-boot-attempt.log"
 $BootIso = Join-Path $ImagesDir "android17.iso"
 $Boot = Start-Process -FilePath $QemuExe -ArgumentList @(
-  "-machine","q35,vmport=off","-accel","tcg","-m","4096","-smp","2","-cpu","max",
+  "-L",(Join-Path $QemuDir "share\qemu"),"-machine","q35,vmport=off","-accel","tcg","-m","4096","-smp","2","-cpu","max",
   "-vga","std","-display","none","-serial","file:$BootLog","-monitor","none",
   "-drive","file=$BootIso,media=cdrom,readonly=on","-drive","file=$DiskTemplate,if=none,id=d0","-device","ide-hd,drive=d0,bus=ide.1","-boot","order=c,d","-no-reboot"
 ) -PassThru -WindowStyle Hidden
