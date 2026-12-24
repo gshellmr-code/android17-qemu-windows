@@ -13,8 +13,8 @@ Source: [teamturnersolutions/CapivaOS-android_device_pc_x86_64](https://github.c
 - `iso/build_iso.py` expects an already-built Android system image and kernel, Secure Boot signing material, shim, and Linux host utilities such as GRUB tools, xorriso, mtools, dosfstools, and cpio. It assembles an ISO; it is not a self-contained Android source build.
 - The upstream Android device-tree repository has no GitHub Release containing the ISO. However, the upstream maintainer publishes prebuilt ISO files on SourceForge. The package workflow pins `lineage-pc-combined-20261223-0927.iso` (listed at 2.9 GB on 2026-12-24) and downloads its matching `.sha256` file for verification. SourceForge README says this is now a single ISO and Google Apps are an add-on from the System Update app.
 - The upstream `PcInstaller` project says it runs inside the live ISO and installs Android into a folder on an existing partition. Its native installer copies the kernel, initrd and system image, then writes EFI/GRUB boot files and a boot entry. It does not provide a prebuilt QEMU qcow2 disk. This project must build and validate that disk preparation step rather than assume the live ISO itself is the final product.
-- The upstream README says microG is included by default. Source inspection confirms the manifest includes `vendor/partner_gms`, and `lineage_pc_x86_64.mk` inherits `vendor/partner_gms/products/gms.mk` whenever that directory exists and `WITH_GMS != true`. To produce the requested clean image, the build pipeline must remove the `vendor/partner_gms` project and its microG remote from the local manifest before `repo sync`.
-- The upstream README describes an optional vendor-provided Remote Desktop APK in a local-only `vendor/capivapp` folder. That folder is not part of the public local manifest; the build pipeline must verify it is absent and must not populate it.
+- The upstream source README says microG is included by default. The selected prebuilt ISO is redistributed unchanged, so upstream-provided apps remain in the image. This project does not add or sideload any user-supplied APK. If the requirement is to remove every upstream-provided app package such as microG as well, this prebuilt ISO does not meet that stricter requirement.
+- The upstream README describes an optional vendor-provided Remote Desktop APK in a local-only `vendor/capivapp` folder. The ISO is used unchanged; this project does not populate that folder or inject an APK. The exact contents of the published binary have not yet been independently unpacked and audited.
 - Android requires its own system applications. The clean-image rule means no extra/demo/user APK payloads, not an impossible APK-free Android operating system.
 
 ## Not yet verified in this project
@@ -22,10 +22,10 @@ Source: [teamturnersolutions/CapivaOS-android_device_pc_x86_64](https://github.c
 - Reproducible full Android build in GitHub Actions.
 - A bootable installed qcow2/raw disk derived from the upstream project.
 - Windows QEMU + WHPX boot on the user's physical PC. The Actions Windows runner tests QEMU TCG, not WHPX.
-- QEMU TCG boot of the final disk.
+- Full visible Android desktop boot in QEMU TCG. The Windows Actions test is a headless 90-second ISO boot attempt, not a desktop certification.
 - Intel UHD 620 graphics compatibility.
 - Audio, networking, USB, clipboard, and display behavior on Windows.
-- Final Setup.exe size and installation behavior.
+- Final Setup.exe size and installation behavior (pending successful Actions run).
 
 ## Host constraints for initial testing
 
