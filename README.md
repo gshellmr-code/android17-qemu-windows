@@ -18,8 +18,9 @@ The installer must not ask users to create a VM, find an ISO, configure QEMU, or
 ## Image policy
 
 - Target: Android 17 / LineageOS 24.0, x86_64 PC target.
-- No user-supplied/demo APK is installed, copied into the package, or silently sideloaded.
-- The Android system image is treated as an upstream OS build, not as a container for arbitrary APK payloads. Upstream system components and their licensing/configuration will be audited before release.
+- No user-supplied, demo, or third-party APK payload is installed, copied into the package, or silently sideloaded.
+- Android's own essential system applications remain part of the operating system; this policy does not mean removing Android's built-in system packages.
+- The upstream default microG/F-Droid package set must be excluded from the clean build unless explicitly approved. The build pipeline will remove its manifest project before syncing sources.
 - The virtual disk is persistent and is created/prepared by the build pipeline, not by the end user.
 - No private Secure Boot signing key may be committed or placed in public Actions artifacts.
 
