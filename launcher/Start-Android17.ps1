@@ -10,7 +10,9 @@ if (-not (Test-Path $IsoPath)) { throw "Android 17 ISO is missing: $IsoPath" }
 if (-not (Test-Path $DiskTemplate)) { throw "Virtual disk template is missing: $DiskTemplate" }
 New-Item -ItemType Directory -Force -Path $StateRoot | Out-Null
 if (-not (Test-Path $DiskPath)) { Copy-Item -LiteralPath $DiskTemplate -Destination $DiskPath }
+$QemuDataDir = Join-Path $InstallRoot "QEMU\share\qemu"
 $CommonArgs = @(
+  "-L", $QemuDataDir,
   "-machine","q35,vmport=off","-m","4096","-smp","2","-cpu","max",
   "-device","virtio-vga","-display","sdl","-device","qemu-xhci",
   "-device","usb-mouse","-device","usb-kbd","-netdev","user,id=n",
