@@ -7,6 +7,8 @@ $Output = Join-Path $Root "output"
 $Downloads = Join-Path $Work "downloads"
 Remove-Item -Recurse -Force $Work,$Output -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage,$Output,$Downloads | Out-Null
+$PreparedDisk = Join-Path $Root "prepared-disk\android17-data.qcow2"
+if (-not (Test-Path $PreparedDisk)) { throw "Prepared GPT/EFI/ext4 guest disk artifact is missing: $PreparedDisk" }
 
 $IsoName = "lineage-pc-combined-20261223-0927.iso"
 $IsoUrl = "https://sourceforge.net/projects/capivaos/files/android-17/$IsoName/download"
@@ -70,8 +72,9 @@ Copy-Item -LiteralPath $IsoFile -Destination (Join-Path $ImagesDir "android17.is
 Copy-Item -LiteralPath (Join-Path $Root "launcher\Start-Android17.ps1") -Destination $LauncherDir
 Copy-Item -LiteralPath (Join-Path $Root "launcher\Start-Android17.cmd") -Destination $LauncherDir
 $DiskTemplate = Join-Path $ImagesDir "android17-disk-template.qcow2"
-& $QemuImg create -f qcow2 -o preallocation=off $DiskTemplate 64G
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $DiskTemplate)) { throw "Could not create the sparse qcow2 disk template." }
+Copy-Item -LiteralPath $PreparedDisk -Destination $DiskTemplate
+& $QemuImg info $DiskTemplate
+if ($LASTEXITCODE -ne 0) { throw "Prepared qcow2 disk failed qemu-img validation." }
 
 $Notices = @"
 Android 17 QEMU for Windows - third-party components
@@ -117,7 +120,7 @@ $BootIso = Join-Path $ImagesDir "android17.iso"
 $Boot = Start-Process -FilePath $QemuExe -ArgumentList @(
   "-machine","q35,vmport=off","-accel","tcg","-m","4096","-smp","2","-cpu","max",
   "-vga","std","-display","none","-serial","file:$BootLog","-monitor","none",
-  "-drive","file=$BootIso,media=cdrom,readonly=on","-boot","order=d","-no-reboot"
+  "-drive","file=$BootIso,media=cdrom,readonly=on","-drive","file=$DiskTemplate,if=none,id=d0","-device","ide-hd,drive=d0,bus=ide.1","-boot","order=c,d","-no-reboot"
 ) -PassThru -WindowStyle Hidden
 Start-Sleep -Seconds 90
 if ($Boot.HasExited) { throw "QEMU exited during the 90-second Android ISO boot attempt (exit code $($Boot.ExitCode))." }
