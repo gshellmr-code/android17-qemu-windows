@@ -85,7 +85,7 @@ jobs:
           name: android17-qemu-windows-build-${{ github.run_number }}
           path: |
             output/Android17-QEMU-Setup.exe
-            output/android17-qemu-boot-attempt.log
+            output/*.log
           if-no-files-found: warn
           retention-days: 90
           compression-level: 0
