@@ -1,0 +1,39 @@
+# Android / AOSP build outputs
+out/
+.repo/
+ccache/
+*.img
+*.iso
+*.qcow2
+*.raw
+*.vhdx
+
+# QEMU and runtime state
+runtime/
+dist/
+artifacts/
+*.log
+*.pid
+*.nvram
+
+# Windows / IDE
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Signing material - never commit private keys
+*.key
+*.pem
+*.p12
+*.pfx
+*.der
