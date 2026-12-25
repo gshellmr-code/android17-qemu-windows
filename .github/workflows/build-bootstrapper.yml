@@ -1,0 +1,52 @@
+name: Build lightweight Windows web installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bootstrapper/Program.cs"
+      - ".github/workflows/build-bootstrapper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compile and publish bootstrapper
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Compile small .NET Framework Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $compiler)) { throw "Microsoft .NET Framework C# compiler was not found." }
+          New-Item -ItemType Directory -Force -Path "out" | Out-Null
+          & $compiler /nologo /target:winexe /optimize+ /platform:anycpu /out:out\Android17-QEMU-Web-Installer.exe /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Net.Http.dll bootstrapper\Program.cs
+          if ($LASTEXITCODE -ne 0) { throw "C# compilation failed with exit code $LASTEXITCODE" }
+          $file = Get-Item "out\Android17-QEMU-Web-Installer.exe"
+          Write-Host "Bootstrapper size: $($file.Length) bytes"
+          Get-FileHash $file.FullName -Algorithm SHA256
+
+      - name: Publish bootstrapper to the existing GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release upload v0.1.0-build.9.1 out\Android17-QEMU-Web-Installer.exe --repo $env:GH_REPO --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Could not upload bootstrapper to the release." }
+
+      - name: Confirm release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: pwsh
+        run: |
+          gh release view v0.1.0-build.9.1 --repo $env:GH_REPO --json assets
