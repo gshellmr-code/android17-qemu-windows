@@ -1,0 +1,111 @@
+name: Publish existing Android 17 build as GitHub Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-existing-build.yml"
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful build workflow run ID"
+        required: true
+        default: "51562279605"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Download existing artifact and publish release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BUILD_RUN_ID: ${{ inputs.run_id || '51562279605' }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download the existing successful build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android17-qemu-windows-build-9
+          repository: gshellmr-code/android17-qemu-windows
+          run-id: ${{ inputs.run_id || '51562279605' }}
+          github-token: ${{ github.token }}
+          path: downloaded-build
+
+      - name: Split installer into GitHub-compatible release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          installer="$(find downloaded-build -type f -name 'Android17-QEMU-Setup.exe' -print -quit)"
+          test -n "$installer"
+          mkdir -p release-assets
+          python3 - "$installer" release-assets <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+
+          source = pathlib.Path(sys.argv[1])
+          output = pathlib.Path(sys.argv[2])
+          chunk_size = 1800 * 1024 * 1024
+          whole = hashlib.sha256()
+          parts = []
+          index = 1
+
+          with source.open("rb") as src:
+              while True:
+                  data = src.read(chunk_size)
+                  if not data:
+                      break
+                  whole.update(data)
+                  part = output / f"Android17-QEMU-Setup.exe.part{index:03d}"
+                  part.write_bytes(data)
+                  digest = hashlib.sha256(data).hexdigest()
+                  parts.append((digest, part.name, len(data)))
+                  print(f"Created {part.name}: {len(data)} bytes, SHA256 {digest}")
+                  index += 1
+
+          if len(parts) < 2:
+              raise SystemExit("Expected the installer to exceed the 1.8 GiB chunk size.")
+
+          manifest = [f"{whole.hexdigest()}  Android17-QEMU-Setup.exe  (reconstructed file)"]
+          manifest.extend(f"{digest}  {name}" for digest, name, _ in parts)
+          (output / "SHA256SUMS.txt").write_text("\n".join(manifest) + "\n", encoding="utf-8")
+
+          instructions = """Android 17 QEMU for Windows — installer reconstruction
+
+          Download every Android17-QEMU-Setup.exe.partNNN file from this release into the same folder.
+          Verify each part against SHA256SUMS.txt before joining them.
+
+          Windows PowerShell:
+            $out = [IO.File]::Create('Android17-QEMU-Setup.exe')
+            Get-ChildItem .\\Android17-QEMU-Setup.exe.part* | Sort-Object Name | ForEach-Object {
+              $in = [IO.File]::OpenRead($_.FullName)
+              try { $in.CopyTo($out) } finally { $in.Dispose() }
+            }
+            $out.Dispose()
+            Get-FileHash .\\Android17-QEMU-Setup.exe -Algorithm SHA256
+
+          Linux / macOS:
+            cat Android17-QEMU-Setup.exe.part* > Android17-QEMU-Setup.exe
+            sha256sum -c SHA256SUMS.txt
+
+          The reconstructed file SHA256 is the first entry in SHA256SUMS.txt.
+          """
+          (output / "INSTALL.txt").write_text(instructions, encoding="utf-8")
+          PY
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          RELEASE_TAG: v0.1.0-build.9.1
+          BUILD_COMMIT: 47bfd1c0a1d2fe959fb1ebd79ec430b825f01100
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --repo "$GH_REPO" \
+            --target "$BUILD_COMMIT" \
+            --title "Android 17 QEMU for Windows v0.1.0 (Build 9)" \
+            --notes "Prebuilt Android 17 x86_64 ISO and QEMU 11.2.0 Windows runtime. This release was assembled from the successful GitHub Actions build run ${BUILD_RUN_ID}; it does not rebuild the installer. The installer exceeds GitHub's 2 GiB per-asset limit, so it is published as numbered parts. Download every .partNNN asset, follow INSTALL.txt to reconstruct Android17-QEMU-Setup.exe, and verify it with SHA256SUMS.txt. QEMU TCG smoke test passed. The automated Android guest boot remained running for 90 seconds; the guest desktop was not visually certified. See THIRD-PARTY-NOTICES.txt inside the installer for component provenance and licensing."
